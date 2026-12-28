@@ -148,6 +148,8 @@ def forward(params, config, input_ids, cache=None):
         if not isinstance(cache, KVCache):
             raise TypeError("cache must be a KVCache")
         pos = cache.length
+        if not isinstance(pos, numbers.Integral) or isinstance(pos, bool) or pos < 0:
+            raise ValueError("cache length must be a non-negative integer")
         expected = (batch, config.n_heads, config.max_seq_len, config.dim // config.n_heads)
         if len(cache.keys) != config.n_layers or len(cache.values) != config.n_layers:
             raise ValueError("cache layer count does not match config")

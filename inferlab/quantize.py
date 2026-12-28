@@ -28,7 +28,10 @@ def quantize_int8(matrix):
         raise TypeError("matrix must have a floating dtype")
     if not np.all(np.isfinite(x)):
         raise ValueError("matrix must be finite")
-    x32 = x.astype(np.float32)
+    with np.errstate(over="ignore"):
+        x32 = x.astype(np.float32)
+    if not np.all(np.isfinite(x32)):
+        raise ValueError("matrix values exceed float32 range")
     max_abs = np.max(np.abs(x32), axis=1)
     scales = np.where(max_abs > 0, max_abs / 127.0, 1.0).astype(np.float32)
     codes = np.rint(x32 / scales[:, None])
@@ -50,7 +53,11 @@ def dequantize_int8(codes, scales):
         raise TypeError("scales must have a floating dtype")
     if not np.all(np.isfinite(s)) or np.any(s <= 0):
         raise ValueError("scales must be finite and positive")
-    return (q.astype(np.float32) * s.astype(np.float32)[:, None]).astype(np.float32)
+    with np.errstate(over="ignore"):
+        s32 = s.astype(np.float32)
+    if not np.all(np.isfinite(s32)) or np.any(s32 <= 0):
+        raise ValueError("scales must fit in float32 and be positive")
+    return (q.astype(np.float32) * s32[:, None]).astype(np.float32)
 
 
 def quantize_params(params):

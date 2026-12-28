@@ -41,11 +41,11 @@ change with the machine):
 
 ```text
 run                 ttft_ms  decode_ms/tok  tokens/s  peak_kb
-cache on, batch 1      1.44         1.022       979    123.2
-cache off, batch 1     1.16         1.231       812    223.6
-cache on, batch 4      1.61         1.081      3701    442.0
+cache on, batch 1      0.47         0.299      3339    123.2
+cache off, batch 1     0.40         0.521      1918    223.6
+cache on, batch 4      0.76         0.359     11152    442.0
 int8 weights: 56.6 KB vs 126.9 KB float32 (2.24x, 8 tensors)
-int8 cache on: ttft 1.25 ms, 996 tokens/s
+int8 cache on: ttft 0.42 ms, 3506 tokens/s
 sequence nll: float32 4.15276, int8 4.15298
 ```
 
@@ -83,8 +83,8 @@ print(report.original_bytes, report.quantized_bytes, report.compression_ratio)
   prefill and first token; `decode_ms_per_token` is the mean wall time for the
   remaining `steps - 1` steps; `tokens_per_second` is
   `(steps - 1) * batch_size / decode_seconds`, counting all sequences in the
-  batch. `peak_bytes` is the `tracemalloc` peak during the timed run, so it
-  measures Python/NumPy allocations, not process RSS or GPU memory.
+  batch. `peak_bytes` is the `tracemalloc` peak from a separate untimed run,
+  so it measures Python/NumPy allocations, not process RSS or GPU memory.
 - `quantize_int8` scales each row by `max(abs(row)) / 127`, rounds to int8 and
   clips to `[-127, 127]`; a zero row gets scale `1.0` and all-zero codes.
   `quantize_params` returns a float32 dict with dequantized weights so it can

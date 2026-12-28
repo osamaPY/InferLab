@@ -49,6 +49,8 @@ def test_quantize_validation():
     bad = np.array([[1.0, np.nan]], dtype=np.float32)
     with pytest.raises(ValueError, match="finite"):
         quantize_int8(bad)
+    with pytest.raises(ValueError, match="float32"):
+        quantize_int8(np.array([[1e300]], dtype=np.float64))
 
 
 def test_dequantize_validation():
@@ -66,6 +68,8 @@ def test_dequantize_validation():
         dequantize_int8(codes, np.ones(2, dtype=np.int32))
     with pytest.raises(ValueError, match="scales"):
         dequantize_int8(codes, np.array([1.0, np.inf], dtype=np.float32))
+    with pytest.raises(ValueError, match="float32"):
+        dequantize_int8(codes, np.array([1.0, 1e300], dtype=np.float64))
 
 
 def test_quantize_params_report_and_float_only_arrays():

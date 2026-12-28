@@ -120,6 +120,10 @@ def test_cache_validation(config, params):
     bad.keys = bad.keys[:-1]
     with pytest.raises(ValueError, match="layer count"):
         forward(params, config, np.ones((1, 1), dtype=np.int64), bad)
+    negative = new_cache(config, 1)
+    negative.length = -1
+    with pytest.raises(ValueError, match="cache length"):
+        forward(params, config, np.ones((1, 1), dtype=np.int64), negative)
     with pytest.raises(ValueError, match="max_seq_len"):
         forward(params, config, np.ones((2, config.max_seq_len), dtype=np.int64), cache)
 

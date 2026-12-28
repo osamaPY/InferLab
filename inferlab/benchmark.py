@@ -83,6 +83,10 @@ def benchmark_generate(params, config, prompt_ids, steps, *, use_cache=True, war
     for _ in range(int(warmup)):
         _run_once(params, config, prompt, steps, use_cache)
 
+    ttft_s, decode_s = _run_once(params, config, prompt, steps, use_cache)
+
+    # Memory is measured in a separate untimed run so tracing does not distort
+    # the latency numbers.
     was_tracing = tracemalloc.is_tracing()
     if was_tracing:
         tracemalloc.reset_peak()
@@ -90,7 +94,7 @@ def benchmark_generate(params, config, prompt_ids, steps, *, use_cache=True, war
         gc.collect()
         tracemalloc.start()
     try:
-        ttft_s, decode_s = _run_once(params, config, prompt, steps, use_cache)
+        _run_once(params, config, prompt, steps, use_cache)
         _, peak_bytes = tracemalloc.get_traced_memory()
     finally:
         if not was_tracing:
