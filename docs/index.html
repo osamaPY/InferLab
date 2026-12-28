@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InferLab inference report</title>
+<style>
+:root {
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #ffffff;
+  color: #111111;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.5;
+}
+main { max-width: 860px; margin: 0 auto; padding: 32px 20px 56px; }
+h1 { margin: 0 0 12px; font-size: 26px; line-height: 1.25; }
+h2 { margin: 32px 0 8px; font-size: 19px; }
+p { max-width: 76ch; }
+.caption { color: #555555; font-size: 13px; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92em;
+}
+.table-wrap { overflow-x: auto; margin: 12px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #d0d0d0;
+  text-align: right;
+  white-space: nowrap;
+}
+th:first-child, td:first-child { text-align: left; }
+thead th { font-weight: 600; }
+tbody th { font-weight: 600; }
+.chart { overflow-x: auto; margin: 14px 0 6px; }
+.chart svg { display: block; width: 100%; min-width: 620px; height: auto; }
+.axis-label { fill: #555555; font-size: 11px; font-family: inherit; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.swatch { display: inline-block; width: 10px; height: 10px; margin-right: 6px; }
+footer { margin-top: 36px; padding-top: 12px; border-top: 1px solid #d0d0d0; font-size: 13px; }
+@media (max-width: 560px) {
+  main { padding-top: 20px; }
+  h1 { font-size: 22px; }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Transformer inference timings on CPU</h1>
+<p>Timings for the small NumPy transformer in InferLab: KV cache on and off
+across prompt lengths, batch-size scaling, and int8 weight storage. The model
+has random untrained weights, so the numbers describe runtime cost and
+quantization error, not output quality.</p>
+</header>
+
+<section>
+<h2>Setup</h2>
+<p>Prompts are deterministic token ids and every point is the median of
+3 runs after 1 warmup. Time to first token (TTFT) covers the
+prompt prefill and the first generated token; decode time covers the remaining
+15 steps.</p>
+<div class="table-wrap"><table><thead><tr><th>setting</th><th>value</th></tr></thead><tbody><tr><th scope="row">model</th><td>2 layers, dim 32, 4 heads, mlp_dim 128, vocab_size 64, max_seq_len 96</td></tr><tr><th scope="row">parameters</th><td>32480</td></tr><tr><th scope="row">float32 weight bytes</th><td>129920</td></tr><tr><th scope="row">seed</th><td>0</td></tr><tr><th scope="row">prompt ids</th><td>0..length-1 wrapped modulo vocab_size</td></tr><tr><th scope="row">timing</th><td>median of 3 runs after 1 warmup, 16 generated tokens per run</td></tr></tbody></table></div>
+</section>
+
+<section>
+<h2>KV cache and prompt length</h2>
+<div class="table-wrap"><table><thead><tr><th>prompt tokens</th><th>cache on ttft ms</th><th>cache on decode ms/tok</th><th>cache on tokens/s</th><th>cache off ttft ms</th><th>cache off decode ms/tok</th><th>cache off tokens/s</th></tr></thead><tbody><tr><td>8</td><td>0.42</td><td>0.291</td><td>3433</td><td>0.38</td><td>0.522</td><td>1917</td></tr><tr><td>16</td><td>0.52</td><td>0.286</td><td>3501</td><td>0.49</td><td>0.623</td><td>1605</td></tr><tr><td>24</td><td>0.64</td><td>0.285</td><td>3512</td><td>0.61</td><td>0.738</td><td>1355</td></tr><tr><td>32</td><td>0.75</td><td>0.285</td><td>3506</td><td>0.72</td><td>0.856</td><td>1168</td></tr></tbody></table></div>
+<div class="chart">
+<svg viewBox="0 0 760 320" role="img" aria-label="decode tokens per second by prompt length: cache on, cache off">
+<line x1="64" y1="282.0" x2="742" y2="282.0" stroke="#e4e4e4" stroke-width="1"/>
+<text x="56" y="286.0" text-anchor="end" class="axis-label">981</text>
+<line x1="64" y1="215.5" x2="742" y2="215.5" stroke="#e4e4e4" stroke-width="1"/>
+<text x="56" y="219.5" text-anchor="end" class="axis-label">1661</text>
+<line x1="64" y1="149.0" x2="742" y2="149.0" stroke="#e4e4e4" stroke-width="1"/>
+<text x="56" y="153.0" text-anchor="end" class="axis-label">2340</text>
+<line x1="64" y1="82.5" x2="742" y2="82.5" stroke="#e4e4e4" stroke-width="1"/>
+<text x="56" y="86.5" text-anchor="end" class="axis-label">3020</text>
+<line x1="64" y1="16.0" x2="742" y2="16.0" stroke="#e4e4e4" stroke-width="1"/>
+<text x="56" y="20.0" text-anchor="end" class="axis-label">3700</text>
+<line x1="64.0" y1="282" x2="64.0" y2="286" stroke="#888888" stroke-width="1"/>
+<text x="64.0" y="304" text-anchor="middle" class="axis-label">8</text>
+<line x1="290.0" y1="282" x2="290.0" y2="286" stroke="#888888" stroke-width="1"/>
+<text x="290.0" y="304" text-anchor="middle" class="axis-label">16</text>
+<line x1="516.0" y1="282" x2="516.0" y2="286" stroke="#888888" stroke-width="1"/>
+<text x="516.0" y="304" text-anchor="middle" class="axis-label">24</text>
+<line x1="742.0" y1="282" x2="742.0" y2="286" stroke="#888888" stroke-width="1"/>
+<text x="742.0" y="304" text-anchor="middle" class="axis-label">32</text>
+<polyline fill="none" stroke="#1f6f8b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="64.0,42.1 290.0,35.4 516.0,34.3 742.0,35.0"/>
+<polyline fill="none" stroke="#d17a22" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="64.0,190.4 290.0,220.9 516.0,245.5 742.0,263.7"/>
+</svg>
+</div>
+<ul class="legend"><li><span class="swatch" style="background:#1f6f8b"></span>cache on</li><li><span class="swatch" style="background:#d17a22"></span>cache off</li></ul>
+<p class="caption">Decode throughput against prompt length, batch size 1
+(higher is better).</p>
+<p>With the cache on, each step runs only the new token and reuses earlier
+keys and values, so throughput stays roughly flat as the prompt grows. With
+the cache off, each step reruns the full prefix, so the gap widens with prompt
+length.</p>
+</section>
+
+<section>
+<h2>Batch size</h2>
+<div class="table-wrap"><table><thead><tr><th>batch</th><th>ttft ms</th><th>decode ms/tok</th><th>tokens/s</th><th>peak KB</th></tr></thead><tbody><tr><td>1</td><td>0.41</td><td>0.276</td><td>3618</td><td>123.0</td></tr><tr><td>2</td><td>0.52</td><td>0.303</td><td>6598</td><td>223.8</td></tr><tr><td>4</td><td>0.72</td><td>0.340</td><td>11756</td><td>441.8</td></tr><tr><td>8</td><td>1.40</td><td>0.409</td><td>19541</td><td>877.8</td></tr></tbody></table></div>
+<div class="chart">
+<svg viewBox="0 0 760 320" role="img" aria-label="decode tokens per second by batch size: cache on">
+<line x1="64" y1="282.0" x2="742" y2="282.0" stroke="#e4e4e4" stroke-width="1"/>
+<text x="56" y="286.0" text-anchor="end" class="axis-label">2345</text>
+<line x1="64" y1="215.5" x2="742" y2="215.5" stroke="#e4e4e4" stroke-width="1"/>
+<text x="56" y="219.5" text-anchor="end" class="axis-label">6962</text>
+<line x1="64" y1="149.0" x2="742" y2="149.0" stroke="#e4e4e4" stroke-width="1"/>
+<text x="56" y="153.0" text-anchor="end" class="axis-label">11580</text>
+<line x1="64" y1="82.5" x2="742" y2="82.5" stroke="#e4e4e4" stroke-width="1"/>
+<text x="56" y="86.5" text-anchor="end" class="axis-label">16197</text>
+<line x1="64" y1="16.0" x2="742" y2="16.0" stroke="#e4e4e4" stroke-width="1"/>
+<text x="56" y="20.0" text-anchor="end" class="axis-label">20815</text>
+<line x1="64.0" y1="282" x2="64.0" y2="286" stroke="#888888" stroke-width="1"/>
+<text x="64.0" y="304" text-anchor="middle" class="axis-label">1</text>
+<line x1="160.9" y1="282" x2="160.9" y2="286" stroke="#888888" stroke-width="1"/>
+<text x="160.9" y="304" text-anchor="middle" class="axis-label">2</text>
+<line x1="354.6" y1="282" x2="354.6" y2="286" stroke="#888888" stroke-width="1"/>
+<text x="354.6" y="304" text-anchor="middle" class="axis-label">4</text>
+<line x1="742.0" y1="282" x2="742.0" y2="286" stroke="#888888" stroke-width="1"/>
+<text x="742.0" y="304" text-anchor="middle" class="axis-label">8</text>
+<polyline fill="none" stroke="#1f6f8b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="64.0,263.7 160.9,220.7 354.6,146.5 742.0,34.3"/>
+</svg>
+</div>
+<ul class="legend"><li><span class="swatch" style="background:#1f6f8b"></span>cache on</li></ul>
+<p class="caption">Decode throughput against batch size with an
+8-token prompt and cache on (higher is better).</p>
+<p>Decode ms/token is wall time for one step across the whole batch, and
+tokens/s counts every sequence in the batch. The same model runs on each
+sequence, so larger batches raise total throughput while step latency also
+rises.</p>
+</section>
+
+<section>
+<h2>int8 weight quantization</h2>
+<div class="table-wrap"><table><thead><tr><th>metric</th><th>value</th></tr></thead><tbody><tr><th scope="row">float32 weight bytes</th><td>129920</td></tr><tr><th scope="row">int8 weight bytes</th><td>57984</td></tr><tr><th scope="row">compression ratio</th><td>2.24x</td></tr><tr><th scope="row">quantized tensors</th><td>8</td></tr><tr><th scope="row">sequence nll float32</th><td>4.21120</td></tr><tr><th scope="row">sequence nll int8</th><td>4.21117</td></tr><tr><th scope="row">nll difference</th><td>-0.00003</td></tr></tbody></table></div>
+<p>Only 2-D block weights are quantized per row to symmetric int8; token and
+position embeddings and <code>lm_head</code> stay float32. The quantized model
+dequantizes weights back to float32 before each matmul, so the smaller
+storage is real but the timing is not an int8 kernel. The NLL line is the
+mean next-token loss on a fixed 10-token sequence and measures the
+loss change from quantization on this toy model; with random weights the
+change is tiny and can have either sign.</p>
+</section>
+
+<section>
+<h2>Hardware and setup</h2>
+<div class="table-wrap"><table><thead><tr><th>item</th><th>value</th></tr></thead><tbody><tr><th scope="row">processor</th><td>AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD</td></tr><tr><th scope="row">logical cores</th><td>16</td></tr><tr><th scope="row">platform</th><td>Windows-11-10.0.22631-SP0</td></tr><tr><th scope="row">python</th><td>3.12.10</td></tr><tr><th scope="row">numpy</th><td>2.5.5</td></tr></tbody></table></div>
+<p>CPU-only run: this project has no GPU, torch or llama.cpp backend yet.
+<code>peak_bytes</code> in the batch table is the tracemalloc peak of Python
+and NumPy allocations during one generation, not process RSS or GPU/VRAM
+memory. Timings were taken on the machine listed above and change with CPU,
+NumPy build and load.</p>
+</section>
+
+<section>
+<h2>Limitations</h2>
+<p>Small random-weight model and vocabulary, one CPU machine, 3 timed
+runs per point. No sampling, padding, GPU kernels or external backends. See
+the README for the benchmark API and its scope.</p>
+</section>
+
+<footer>
+<p>Generated by <code>reports/build_report.py</code> with seed 0; no
+external assets.</p>
+</footer>
+</main>
+</body>
+</html>

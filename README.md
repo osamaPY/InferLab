@@ -1,5 +1,7 @@
 # InferLab
 
+Live report: <https://osamapy.github.io/InferLab/>
+
 Small NumPy transformer and timing harness for checking how inference settings
 change cost. It measures prefill time (time to first token), decode latency and
 throughput, peak Python allocations, and weight storage after per-row int8
@@ -13,6 +15,21 @@ quantization.
   report. Embeddings and `lm_head` stay float32.
 - `benchmark.py`: `benchmark_generate` runs greedy generation with the cache on
   or off and returns `BenchmarkResult`.
+- `reports/build_report.py`: sweeps cache, batch size and int8 weights and
+  writes the report page in `docs/index.html`.
+
+## Report
+
+The committed report compares KV cache on/off for prompt lengths 8-32, batch
+sizes 1-8, and float32 vs int8 weight storage with sequence NLL. Every point is
+the median of three timed runs after one warmup. Timings are CPU numbers and
+change with load; the page lists the processor, logical core count, OS, Python
+and NumPy version it ran on. There is no GPU path yet, and `peak_bytes` is the
+NumPy/Python allocation peak, not RSS or VRAM.
+
+```powershell
+python reports/build_report.py
+```
 
 ## Install
 
@@ -21,7 +38,7 @@ Requires Python 3.10+ and NumPy.
 Install the tagged release from GitHub:
 
 ```powershell
-pip install "inferlab @ git+https://github.com/osamaPY/InferLab.git@v0.1.0"
+pip install "inferlab @ git+https://github.com/osamaPY/InferLab.git@v0.2.0"
 ```
 
 For development:
@@ -102,15 +119,18 @@ pytest
 The suite checks config and input validation, causal masking, batch parity,
 cached vs full-forward logits, greedy generation parity, manual cross-entropy,
 int8 rounding bounds, quantization report byte counts, logit/NLL drift after
-quantization, benchmark output relations, and argument validation.
+quantization, benchmark output relations, argument validation, report chart
+and sweep output, and the structure of the committed report page.
 
 ## Limitations
 
 - The built-in model is a small randomly initialised NumPy transformer. There
   are no trained weights, no torch/transformers/llama.cpp backends and no GPU
   path yet.
-- Timing is a single wall-clock run after optional warmups; use `warmup` and
-  compare medians of several runs for real measurements.
+- The library function times one wall-clock run after optional warmups; use
+  `warmup` and compare medians of several runs for real measurements.
+- The committed report records one CPU machine. Rerun `reports/build_report.py`
+  to measure another machine or after changing the model.
 - Quantization simulates storage savings only. Matmuls dequantize back to
   float32, and `peak_bytes` does not include interpreter or GPU memory.
 - No sampling, padding masks, or batched prompts with different lengths.
