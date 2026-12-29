@@ -19,11 +19,14 @@ from .quantize import (
     quantize_params,
 )
 
+__version__ = "0.2.1"
+
 __all__ = [
     "BenchmarkResult",
     "KVCache",
     "ModelConfig",
     "QuantReport",
+    "__version__",
     "benchmark_generate",
     "dequantize_int8",
     "forward",

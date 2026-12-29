@@ -38,7 +38,7 @@ Requires Python 3.10+ and NumPy.
 Install the tagged release from GitHub:
 
 ```powershell
-pip install "inferlab @ git+https://github.com/osamaPY/InferLab.git@v0.2.0"
+pip install "inferlab @ git+https://github.com/osamaPY/InferLab.git@v0.2.1"
 ```
 
 For development:
